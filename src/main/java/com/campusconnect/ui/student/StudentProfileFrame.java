@@ -9,13 +9,10 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.net.URI;
-import java.io.IOException;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.text.SimpleDateFormat;
 
 /**
@@ -84,15 +81,16 @@ public class StudentProfileFrame extends JFrame {
     // COMPONENTS
     // =====================================================
 
+    private JButton refreshButton;
+
+    private JLabel idBadgeLabel;
     private JLabel nameLabel;
     private JLabel courseLabel;
-    private JLabel emailLabel;
 
     private JLabel enrollmentValue;
     private JLabel fullNameValue;
     private JLabel courseValue;
     private JLabel semesterValue;
-    private JLabel phoneValue;
 
     // Direct labels for Personal Information
     private JLabel phoneInfoValue;
@@ -111,7 +109,10 @@ public class StudentProfileFrame extends JFrame {
     private JLabel githubValue;
     private JLabel linkedinValue;
 
-    private JLabel createdAtValue;
+    // Contact row value labels (Email | Phone | Joined)
+    private JLabel contactEmailVal;
+    private JLabel contactPhoneVal;
+    private JLabel contactJoinedVal;
 
     // =====================================================
     // STUDENT DATA
@@ -324,7 +325,7 @@ public class StudentProfileFrame extends JFrame {
         // LOAD STUDENT DATA
         // =================================================
 
-        loadStudentData();
+        refreshProfileData(false);
 
         // =================================================
         // WINDOW
@@ -507,13 +508,13 @@ public class StudentProfileFrame extends JFrame {
                 DARK_BLUE
         );
 
-        JButton closeButton =
+        refreshButton =
                 createHeaderButton(
-                        "Close"
+                        "Refresh"
                 );
 
-        closeButton.addActionListener(
-                e -> dispose()
+        refreshButton.addActionListener(
+                e -> refreshProfileData(true)
         );
 
         rightHeader.add(
@@ -521,7 +522,7 @@ public class StudentProfileFrame extends JFrame {
         );
 
         rightHeader.add(
-                closeButton
+                refreshButton
         );
 
         header.add(
@@ -533,7 +534,7 @@ public class StudentProfileFrame extends JFrame {
     }
 
     // =====================================================
-    // LEFT PROFILE CARD
+    // LEFT PROFILE CARD (ID CARD STYLE)
     // =====================================================
 
     private JPanel createProfileCard() {
@@ -551,380 +552,134 @@ public class StudentProfileFrame extends JFrame {
                                 BORDER
                         ),
                         new EmptyBorder(
-                                0,
-                                0,
-                                15,
-                                0
+                                14,
+                                18,
+                                14,
+                                18
                         )
                 )
         );
 
-        // =================================================
-        // PROFILE TOP AREA
-        // =================================================
+        JPanel body = new JPanel();
+        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+        body.setBackground(WHITE);
+        body.setOpaque(false);
 
-        JPanel top =
-                new ProfileHeroPanel();
+        // Top pill badge: STUDENT ID CARD • SEM ...
+        idBadgeLabel = new JLabel("STUDENT ID CARD  •  SEM -");
+        idBadgeLabel.setFont(new Font("Arial", Font.BOLD, 10));
+        idBadgeLabel.setForeground(WHITE);
+        idBadgeLabel.setBackground(DARK_BLUE);
+        idBadgeLabel.setOpaque(true);
+        idBadgeLabel.setBorder(new EmptyBorder(6, 14, 6, 14));
+        idBadgeLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        top.setLayout(
-                new BorderLayout()
-        );
+        body.add(idBadgeLabel);
+        body.add(Box.createVerticalStrut(14));
 
-        top.setPreferredSize(
-                new Dimension(
-                        350,
-                        230
-                )
-        );
+        // Circular profile photo
+        profileImageLabel = new JLabel();
+        profileImageLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        profileImageLabel.setVerticalAlignment(SwingConstants.CENTER);
+        profileImageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        profileImageLabel.setIcon(createCircularAvatar(null, "S", 118));
 
-        // Decorative area
-        JPanel decoration =
-                new JPanel();
-
-        decoration.setOpaque(false);
-
-        decoration.setPreferredSize(
-                new Dimension(
-                        1,
-                        25
-                )
-        );
-
-        top.add(
-                decoration,
-                BorderLayout.NORTH
-        );
-
-        // Profile photo
-        profileImageLabel =
-                new JLabel(
-                        createInitialImage(
-                                "S",
-                                145
-                        )
-                );
-
-        profileImageLabel.setHorizontalAlignment(
-                SwingConstants.CENTER
-        );
-
-        profileImageLabel.setVerticalAlignment(
-                SwingConstants.CENTER
-        );
-
-        JPanel imageWrapper =
-                new JPanel(
-                        new GridBagLayout()
-                );
-
-        imageWrapper.setOpaque(false);
-
-        imageWrapper.add(
-                profileImageLabel
-        );
-
-        top.add(
-                imageWrapper,
-                BorderLayout.CENTER
-        );
-
-        card.add(
-                top,
-                BorderLayout.NORTH
-        );
-
-        // =================================================
-        // PROFILE DETAILS
-        // =================================================
-
-        JPanel profileDetails =
-                new JPanel();
-
-        profileDetails.setLayout(
-                new BoxLayout(
-                        profileDetails,
-                        BoxLayout.Y_AXIS
-                )
-        );
-
-        profileDetails.setBackground(
-                WHITE
-        );
-
-        profileDetails.setBorder(
-                new EmptyBorder(
-                        12,
-                        20,
-                        0,
-                        20
-                )
-        );
+        body.add(profileImageLabel);
+        body.add(Box.createVerticalStrut(12));
 
         // Name
-        nameLabel =
-                new JLabel(
-                        "Student Name",
-                        SwingConstants.CENTER
-                );
-
-        nameLabel.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        23
-                )
-        );
-
-        nameLabel.setForeground(
-                DARK_BLUE
-        );
-
-        nameLabel.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
-
-        profileDetails.add(
-                nameLabel
-        );
+        nameLabel = new JLabel("Student Name", SwingConstants.CENTER);
+        nameLabel.setFont(new Font("Arial", Font.BOLD, 22));
+        nameLabel.setForeground(DARK_BLUE);
+        nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        body.add(nameLabel);
 
         // Course
-        courseLabel =
-                new JLabel(
-                        "BCA Student",
-                        SwingConstants.CENTER
-                );
-
-        courseLabel.setFont(
-                new Font(
-                        "Arial",
-                        Font.PLAIN,
-                        13
-                )
-        );
-
-        courseLabel.setForeground(
-                TEXT_GRAY
-        );
-
-        courseLabel.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
-
-        profileDetails.add(
-                Box.createVerticalStrut(3)
-        );
-
-        profileDetails.add(
-                courseLabel
-        );
+        courseLabel = new JLabel("Student", SwingConstants.CENTER);
+        courseLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        courseLabel.setForeground(TEXT_GRAY);
+        courseLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        body.add(Box.createVerticalStrut(2));
+        body.add(courseLabel);
 
         // Active badge
-        JLabel activeBadge =
-                new JLabel(
-                        "●  Active Student"
-                );
-
-        activeBadge.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        11
-                )
-        );
-
-        activeBadge.setForeground(
-                new Color(
-                        15,
-                        155,
-                        100
-                )
-        );
-
+        JLabel activeBadge = new JLabel("• Active Student");
+        activeBadge.setFont(new Font("Arial", Font.BOLD, 10));
+        activeBadge.setForeground(new Color(16, 145, 92));
+        activeBadge.setBackground(new Color(225, 250, 238));
         activeBadge.setOpaque(true);
+        activeBadge.setBorder(new EmptyBorder(5, 12, 5, 12));
+        activeBadge.setAlignmentX(Component.CENTER_ALIGNMENT);
+        body.add(Box.createVerticalStrut(8));
+        body.add(activeBadge);
 
-        activeBadge.setBackground(
-                new Color(
-                        225,
-                        250,
-                        238
-                )
-        );
+        // Summary cards (Semester | Course | Enrollment)
+        JPanel summaryPanel = new JPanel(new GridLayout(1, 3, 8, 0));
+        summaryPanel.setOpaque(false);
+        summaryPanel.setBorder(new EmptyBorder(14, 0, 12, 0));
+        summaryPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        activeBadge.setBorder(
-                new EmptyBorder(
-                        6,
-                        12,
-                        6,
-                        12
-                )
-        );
+        summaryPanel.add(createSmallStatCard("-", "Semester", SOFT_BLUE));
+        summaryPanel.add(createSmallStatCard("-", "Course", SOFT_ORANGE));
+        summaryPanel.add(createSmallStatCard("-", "Enrollment", SOFT_PURPLE));
 
-        activeBadge.setAlignmentX(
-                Component.CENTER_ALIGNMENT
-        );
+        body.add(summaryPanel);
 
-        profileDetails.add(
-                Box.createVerticalStrut(9)
-        );
+        JSeparator separator = new JSeparator();
+        separator.setForeground(BORDER);
+        separator.setAlignmentX(Component.CENTER_ALIGNMENT);
+        body.add(separator);
+        body.add(Box.createVerticalStrut(10));
 
-        profileDetails.add(
-                activeBadge
-        );
+        // Clean 2-column contact rows (Email | Phone | Joined)
+        JPanel contactRowsPanel = new JPanel();
+        contactRowsPanel.setLayout(new BoxLayout(contactRowsPanel, BoxLayout.Y_AXIS));
+        contactRowsPanel.setOpaque(false);
+        contactRowsPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // =================================================
-        // SUMMARY CARDS
-        // =================================================
+        contactEmailVal = new JLabel("Loading...");
+        contactPhoneVal = new JLabel("Loading...");
+        contactJoinedVal = new JLabel("Loading...");
 
-        JPanel summaryPanel =
-                new JPanel(
-                        new GridLayout(
-                                1,
-                                3,
-                                8,
-                                0
-                        )
-                );
+        contactRowsPanel.add(createContactRow("✉", "Email", contactEmailVal));
+        contactRowsPanel.add(Box.createVerticalStrut(10));
+        contactRowsPanel.add(createContactRow("☎", "Phone", contactPhoneVal));
+        contactRowsPanel.add(Box.createVerticalStrut(10));
+        contactRowsPanel.add(createContactRow("▣", "Joined", contactJoinedVal));
 
-        summaryPanel.setBackground(
-                WHITE
-        );
+        body.add(contactRowsPanel);
 
-        summaryPanel.setBorder(
-                new EmptyBorder(
-                        20,
-                        0,
-                        15,
-                        0
-                )
-        );
-
-        JPanel semesterCard =
-                createSmallStatCard(
-                        "-",
-                        "Semester",
-                        SOFT_BLUE
-                );
-
-        JPanel courseCard =
-                createSmallStatCard(
-                        "-",
-                        "Course",
-                        SOFT_ORANGE
-                );
-
-        JPanel enrollmentCard =
-                createSmallStatCard(
-                        "-",
-                        "Enrollment",
-                        SOFT_PURPLE
-                );
-
-        summaryPanel.add(
-                semesterCard
-        );
-
-        summaryPanel.add(
-                courseCard
-        );
-
-        summaryPanel.add(
-                enrollmentCard
-        );
-
-        profileDetails.add(
-                summaryPanel
-        );
-
-        // Divider
-        JSeparator separator =
-                new JSeparator();
-
-        separator.setForeground(
-                BORDER
-        );
-
-        profileDetails.add(
-                separator
-        );
-
-        // =================================================
-        // CONTACT INFORMATION
-        // =================================================
-
-        JPanel contactPanel =
-                new JPanel();
-
-        contactPanel.setLayout(
-                new BoxLayout(
-                        contactPanel,
-                        BoxLayout.Y_AXIS
-                )
-        );
-
-        contactPanel.setBackground(
-                WHITE
-        );
-
-        contactPanel.setBorder(
-                new EmptyBorder(
-                        12,
-                        4,
-                        5,
-                        4
-                )
-        );
-
-        emailLabel =
-                createContactLabel(
-                        "✉",
-                        "Email",
-                        "Loading..."
-                );
-
-        contactPanel.add(
-                emailLabel
-        );
-
-        phoneValue =
-                createContactLabel(
-                        "☎",
-                        "Phone",
-                        "Loading..."
-                );
-
-        contactPanel.add(
-                Box.createVerticalStrut(10)
-        );
-
-        contactPanel.add(
-                phoneValue
-        );
-
-        createdAtValue =
-                createContactLabel(
-                        "▣",
-                        "Joined",
-                        "Loading..."
-                );
-
-        contactPanel.add(
-                Box.createVerticalStrut(10)
-        );
-
-        contactPanel.add(
-                createdAtValue
-        );
-
-        profileDetails.add(
-                contactPanel
-        );
-
-        card.add(
-                profileDetails,
-                BorderLayout.CENTER
-        );
-
+        card.add(body, BorderLayout.CENTER);
         return card;
+    }
+
+    private JPanel createContactRow(String icon, String labelText, JLabel valueLabel) {
+        JPanel row = new JPanel(new BorderLayout(10, 0));
+        row.setOpaque(false);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        left.setOpaque(false);
+
+        JLabel iconLbl = new JLabel(icon);
+        iconLbl.setFont(new Font("Arial", Font.BOLD, 12));
+        iconLbl.setForeground(DARK_BLUE);
+
+        JLabel titleLbl = new JLabel(labelText);
+        titleLbl.setFont(new Font("Arial", Font.BOLD, 12));
+        titleLbl.setForeground(DARK_BLUE);
+
+        left.add(iconLbl);
+        left.add(titleLbl);
+
+        valueLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        valueLabel.setForeground(TEXT_DARK);
+        valueLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+
+        row.add(left, BorderLayout.WEST);
+        row.add(valueLabel, BorderLayout.EAST);
+
+        return row;
     }
 
     // =====================================================
@@ -954,7 +709,6 @@ public class StudentProfileFrame extends JFrame {
                 )
         );
 
-        // Header
         JPanel header =
                 createSectionHeader(
                         "●",
@@ -967,7 +721,6 @@ public class StudentProfileFrame extends JFrame {
                 BorderLayout.NORTH
         );
 
-        // Details
         JPanel details =
                 new JPanel(
                         new GridLayout(
@@ -991,89 +744,23 @@ public class StudentProfileFrame extends JFrame {
                 )
         );
 
-        // Enrollment
-        enrollmentValue =
-                createInformationValue(
-                        "Loading..."
-                );
+        enrollmentValue = createInformationValue("Loading...");
+        details.add(createInformationItem("▣", "Enrollment No.", enrollmentValue));
 
-        details.add(
-                createInformationItem(
-                        "▣",
-                        "Enrollment No.",
-                        enrollmentValue
-                )
-        );
+        courseValue = createInformationValue("Loading...");
+        details.add(createInformationItem("◆", "Course", courseValue));
 
-        // Course
-        courseValue =
-                createInformationValue(
-                        "Loading..."
-                );
+        fullNameValue = createInformationValue("Loading...");
+        details.add(createInformationItem("●", "Full Name", fullNameValue));
 
-        details.add(
-                createInformationItem(
-                        "◆",
-                        "Course",
-                        courseValue
-                )
-        );
+        semesterValue = createInformationValue("Loading...");
+        details.add(createInformationItem("▥", "Semester", semesterValue));
 
-        // Full name
-        fullNameValue =
-                createInformationValue(
-                        "Loading..."
-                );
+        phoneInfoValue = createInformationValue("Loading...");
+        details.add(createInformationItem("☎", "Phone Number", phoneInfoValue));
 
-        details.add(
-                createInformationItem(
-                        "●",
-                        "Full Name",
-                        fullNameValue
-                )
-        );
-
-        // Semester
-        semesterValue =
-                createInformationValue(
-                        "Loading..."
-                );
-
-        details.add(
-                createInformationItem(
-                        "▥",
-                        "Semester",
-                        semesterValue
-                )
-        );
-
-        // Phone
-        phoneInfoValue =
-                createInformationValue(
-                        "Loading..."
-                );
-
-        details.add(
-                createInformationItem(
-                        "☎",
-                        "Phone Number",
-                        phoneInfoValue
-                )
-        );
-
-        // Email
-        emailInfoValue =
-                createInformationValue(
-                        "Loading..."
-                );
-
-        details.add(
-                createInformationItem(
-                        "✉",
-                        "Email",
-                        emailInfoValue
-                )
-        );
+        emailInfoValue = createInformationValue("Loading...");
+        details.add(createInformationItem("✉", "Email", emailInfoValue));
 
         card.add(
                 details,
@@ -1340,7 +1027,6 @@ public class StudentProfileFrame extends JFrame {
                 BorderLayout.CENTER
         );
 
-        // Links
         JPanel links =
                 new JPanel(
                         new FlowLayout(
@@ -1499,13 +1185,6 @@ public class StudentProfileFrame extends JFrame {
                         Cursor.HAND_CURSOR
                 )
         );
-
-        /*
-         * Existing project connection is not changed.
-         *
-         * Edit functionality can be connected later
-         * with EditStudentProfileFrame.
-         */
 
         editButton.addActionListener(
                 e -> {
@@ -1809,7 +1488,6 @@ public class StudentProfileFrame extends JFrame {
                         SwingConstants.CENTER
                 );
 
-        // Keep references so these values can be populated from the database.
         if ("Semester".equals(title)) {
             summarySemesterValue = main;
         } else if ("Course".equals(title)) {
@@ -1879,189 +1557,6 @@ public class StudentProfileFrame extends JFrame {
         );
 
         return panel;
-    }
-
-    // =====================================================
-    // OVERVIEW BOX
-    // =====================================================
-
-    private JPanel createOverviewBox(
-            String icon,
-            String title,
-            String value,
-            Color background
-    ) {
-
-        JPanel panel =
-                new JPanel(
-                        new BorderLayout(
-                                10,
-                                0
-                        )
-                );
-
-        panel.setBackground(
-                background
-        );
-
-        panel.setBorder(
-                BorderFactory.createEmptyBorder(
-                        10,
-                        10,
-                        10,
-                        10
-                )
-        );
-
-        JLabel iconLabel =
-                new JLabel(
-                        icon,
-                        SwingConstants.CENTER
-                );
-
-        iconLabel.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        15
-                )
-        );
-
-        iconLabel.setForeground(
-                TEAL_DARK
-        );
-
-        iconLabel.setOpaque(
-                true
-        );
-
-        iconLabel.setBackground(
-                new Color(
-                        255,
-                        255,
-                        255,
-                        150
-                )
-        );
-
-        iconLabel.setPreferredSize(
-                new Dimension(
-                        40,
-                        40
-                )
-        );
-
-        panel.add(
-                iconLabel,
-                BorderLayout.WEST
-        );
-
-        JPanel text =
-                new JPanel();
-
-        text.setLayout(
-                new BoxLayout(
-                        text,
-                        BoxLayout.Y_AXIS
-                )
-        );
-
-        text.setOpaque(
-                false
-        );
-
-        JLabel titleLabel =
-                new JLabel(
-                        title
-                );
-
-        titleLabel.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        10
-                )
-        );
-
-        titleLabel.setForeground(
-                TEXT_GRAY
-        );
-
-        JLabel valueLabel =
-                new JLabel(
-                        value
-                );
-
-        valueLabel.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        16
-                )
-        );
-
-        valueLabel.setForeground(
-                DARK_BLUE
-        );
-
-        text.add(
-                titleLabel
-        );
-
-        text.add(
-                Box.createVerticalStrut(3)
-        );
-
-        text.add(
-                valueLabel
-        );
-
-        panel.add(
-                text,
-                BorderLayout.CENTER
-        );
-
-        return panel;
-    }
-
-    // =====================================================
-    // CONTACT LABEL
-    // =====================================================
-
-    private JLabel createContactLabel(
-            String icon,
-            String title,
-            String value
-    ) {
-
-        JLabel label =
-                new JLabel(
-                        "<html>"
-                                + "<b>"
-                                + icon
-                                + "  "
-                                + value
-                                + "</b>"
-                                + "<br>"
-                                + "<font color='#718096' size='2'>"
-                                + title
-                                + "</font>"
-                                + "</html>"
-                );
-
-        label.setFont(
-                new Font(
-                        "Arial",
-                        Font.PLAIN,
-                        11
-                )
-        );
-
-        label.setForeground(
-                TEXT_DARK
-        );
-
-        return label;
     }
 
     // =====================================================
@@ -2200,156 +1695,74 @@ public class StudentProfileFrame extends JFrame {
     }
 
     // =====================================================
-    // CREATE PROFILE INITIAL
+    // CIRCULAR AVATAR IMAGE
     // =====================================================
 
-    private ImageIcon createInitialImage(
-            String text,
-            int size
-    ) {
+    private ImageIcon createCircularAvatar(BufferedImage source, String fallbackText, int size) {
+        BufferedImage output = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = output.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        BufferedImage image =
-                new BufferedImage(
-                        size,
-                        size,
-                        BufferedImage.TYPE_INT_ARGB
-                );
+        Ellipse2D.Double clip = new Ellipse2D.Double(2, 2, size - 4, size - 4);
+        g2.setClip(clip);
 
-        Graphics2D g =
-                image.createGraphics();
+        if (source != null) {
+            double srcRatio = (double) source.getWidth() / source.getHeight();
+            int drawW;
+            int drawH;
+            int drawX;
+            int drawY;
 
-        g.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-        );
+            if (srcRatio > 1.0) {
+                drawH = size;
+                drawW = (int) Math.round(size * srcRatio);
+                drawX = (size - drawW) / 2;
+                drawY = 0;
+            } else {
+                drawW = size;
+                drawH = (int) Math.round(size / srcRatio);
+                drawX = 0;
+                drawY = (size - drawH) / 2;
+            }
+            g2.drawImage(source, drawX, drawY, drawW, drawH, null);
+        } else {
+            g2.setColor(TEAL);
+            g2.fill(clip);
 
-        g.setColor(
-                TEAL
-        );
+            g2.setClip(null);
+            g2.setColor(WHITE);
+            g2.setFont(new Font("Arial", Font.BOLD, size / 3));
+            FontMetrics fm = g2.getFontMetrics();
+            String text = getInitials(fallbackText);
+            int x = (size - fm.stringWidth(text)) / 2;
+            int y = (size - fm.getHeight()) / 2 + fm.getAscent();
+            g2.drawString(text, x, y);
+        }
 
-        g.fillOval(
-                3,
-                3,
-                size - 6,
-                size - 6
-        );
+        // Clean outer ring
+        g2.setClip(null);
+        g2.setColor(new Color(195, 225, 232));
+        g2.setStroke(new BasicStroke(2.5f));
+        g2.draw(new Ellipse2D.Double(2, 2, size - 4, size - 4));
 
-        g.setColor(
-                WHITE
-        );
-
-        g.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        size / 3
-                )
-        );
-
-        FontMetrics fm =
-                g.getFontMetrics();
-
-        int x =
-                (size - fm.stringWidth(text))
-                        / 2;
-
-        int y =
-                (size - fm.getHeight())
-                        / 2
-                        + fm.getAscent();
-
-        g.drawString(
-                text,
-                x,
-                y
-        );
-
-        g.dispose();
-
-        return new ImageIcon(
-                image
-        );
+        g2.dispose();
+        return new ImageIcon(output);
     }
 
-    // =====================================================
-    // LOAD PROFILE IMAGE
-    // =====================================================
-
-    private void loadProfileImage(
-            String photoPath,
-            String studentName
-    ) {
-
-        if (
-                photoPath == null
-                        || photoPath.trim().isEmpty()
-        ) {
-
-            profileImageLabel.setIcon(
-                    createInitialImage(
-                            getInitials(studentName),
-                            155
-                    )
-            );
-
-            return;
-        }
-
-        try {
-
-            File file =
-                    new File(
-                            photoPath
-                    );
-
-            if (!file.exists()) {
-
-                profileImageLabel.setIcon(
-                        createInitialImage(
-                                getInitials(
-                                        studentName
-                                ),
-                                145
-                        )
-                );
-
-                return;
+    private void loadProfileImage(String photoPath, String studentName) {
+        BufferedImage loaded = null;
+        if (photoPath != null && !photoPath.trim().isEmpty()) {
+            try {
+                File file = new File(photoPath.trim());
+                if (file.exists()) {
+                    loaded = ImageIO.read(file);
+                }
+            } catch (Exception ignored) {
+                loaded = null;
             }
-
-            BufferedImage image =
-                    ImageIO.read(
-                            file
-                    );
-
-            if (image == null) {
-
-                throw new Exception(
-                        "Invalid image"
-                );
-            }
-
-            Image scaled =
-                    image.getScaledInstance(
-                            145,
-                            145,
-                            Image.SCALE_SMOOTH
-                    );
-
-            profileImageLabel.setIcon(
-                    new ImageIcon(
-                            scaled
-                    )
-            );
-
-        } catch (Exception e) {
-
-            profileImageLabel.setIcon(
-                    createInitialImage(
-                            getInitials(studentName),
-                            155
-                    )
-            );
         }
+        profileImageLabel.setIcon(createCircularAvatar(loaded, studentName, 118));
     }
 
     // =====================================================
@@ -2391,48 +1804,88 @@ public class StudentProfileFrame extends JFrame {
     }
 
     // =====================================================
-    // LOAD STUDENT DATA
+    // REFRESH PROFILE DATA
     // =====================================================
 
-    private void loadStudentData() {
+    private void refreshProfileData(boolean showFeedbackPopup) {
         if (studentEmail == null || studentEmail.isBlank()) {
             showStudentNotFound();
             return;
         }
-        try {
-            JsonNode data = ApiClient.get("/students/profile?email=" +
-                    java.net.URLEncoder.encode(studentEmail.trim(), java.nio.charset.StandardCharsets.UTF_8));
-            loadedName = safeString(ApiClient.text(data, "name"));
-            loadedEmail = safeString(ApiClient.text(data, "email"));
-            loadedCourse = safeString(ApiClient.text(data, "course"));
-            loadedPhone = safeString(ApiClient.text(data, "phone"));
-            loadedEnrollment = safeString(ApiClient.text(data, "enrollment_no", "enrollmentNo"));
-            loadedPhoto = safeString(ApiClient.text(data, "profile_photo", "profilePhoto"));
-            loadedBio = safeString(ApiClient.text(data, "bio"));
-            loadedSkills = safeString(ApiClient.text(data, "skills_summary", "skillsSummary"));
-            loadedGithub = safeString(ApiClient.text(data, "github_url", "githubUrl"));
-            loadedLinkedin = safeString(ApiClient.text(data, "linkedin_url", "linkedinUrl"));
-            String semester = ApiClient.text(data, "semester");
-            loadedSemester = semester == null || semester.isBlank() ? "Not available" : semester;
-            JsonNode created = data.get("created_at");
-            if (created == null) created = data.get("createdAt");
-            loadedCreatedAt = "Not available";
-            if (created != null && !created.isNull()) {
-                try {
-                    if (created.isNumber()) {
-                        loadedCreatedAt = new SimpleDateFormat("dd MMM yyyy").format(new java.util.Date(created.asLong()));
-                    } else {
-                        String raw = created.asText();
-                        loadedCreatedAt = raw.length() >= 10 ? raw.substring(0, 10) : raw;
-                    }
-                } catch (Exception ignored) { }
+
+        if (refreshButton != null) {
+            refreshButton.setEnabled(false);
+            refreshButton.setText("Refreshing...");
+        }
+
+        new SwingWorker<JsonNode, Void>() {
+            @Override
+            protected JsonNode doInBackground() throws Exception {
+                return ApiClient.get("/students/profile?email=" +
+                        java.net.URLEncoder.encode(studentEmail.trim(), java.nio.charset.StandardCharsets.UTF_8));
             }
-            updateUIWithStudentData();
-        } catch (IOException | InterruptedException ex) {
-            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
-            JOptionPane.showMessageDialog(this, "Unable to load profile from CampusConnect server.\n" + ex.getMessage(),
-                    "Server Connection Error", JOptionPane.ERROR_MESSAGE);
-            showStudentNotFound();
+
+            @Override
+            protected void done() {
+                try {
+                    JsonNode data = get();
+                    applyProfileJson(data);
+                    updateUIWithStudentData();
+                    if (showFeedbackPopup) {
+                        JOptionPane.showMessageDialog(
+                                StudentProfileFrame.this,
+                                "Profile refreshed successfully.",
+                                "Refreshed",
+                                JOptionPane.INFORMATION_MESSAGE
+                        );
+                    }
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    if (cause instanceof InterruptedException) {
+                        Thread.currentThread().interrupt();
+                    }
+                    JOptionPane.showMessageDialog(
+                            StudentProfileFrame.this,
+                            "Unable to load profile from CampusConnect server.\n" + cause.getMessage(),
+                            "Server Connection Error",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                    showStudentNotFound();
+                } finally {
+                    if (refreshButton != null) {
+                        refreshButton.setEnabled(true);
+                        refreshButton.setText("Refresh");
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    private void applyProfileJson(JsonNode data) {
+        loadedName = safeString(ApiClient.text(data, "name"));
+        loadedEmail = safeString(ApiClient.text(data, "email"));
+        loadedCourse = safeString(ApiClient.text(data, "course"));
+        loadedPhone = safeString(ApiClient.text(data, "phone"));
+        loadedEnrollment = safeString(ApiClient.text(data, "enrollment_no", "enrollmentNo"));
+        loadedPhoto = safeString(ApiClient.text(data, "profile_photo", "profilePhoto"));
+        loadedBio = safeString(ApiClient.text(data, "bio"));
+        loadedSkills = safeString(ApiClient.text(data, "skills_summary", "skillsSummary"));
+        loadedGithub = safeString(ApiClient.text(data, "github_url", "githubUrl"));
+        loadedLinkedin = safeString(ApiClient.text(data, "linkedin_url", "linkedinUrl"));
+        String semester = ApiClient.text(data, "semester");
+        loadedSemester = semester == null || semester.isBlank() ? "Not available" : semester;
+        JsonNode created = data.get("created_at");
+        if (created == null) created = data.get("createdAt");
+        loadedCreatedAt = "Not available";
+        if (created != null && !created.isNull()) {
+            try {
+                if (created.isNumber()) {
+                    loadedCreatedAt = new SimpleDateFormat("dd MMM yyyy").format(new java.util.Date(created.asLong()));
+                } else {
+                    String raw = created.asText();
+                    loadedCreatedAt = raw.length() >= 10 ? raw.substring(0, 10) : raw;
+                }
+            } catch (Exception ignored) { }
         }
     }
 
@@ -2442,7 +1895,9 @@ public class StudentProfileFrame extends JFrame {
 
     private void updateUIWithStudentData() {
 
-        // Left profile
+        String semBadgeText = "Not available".equals(loadedSemester) ? "-" : loadedSemester;
+        idBadgeLabel.setText("STUDENT ID CARD  •  SEM " + semBadgeText);
+
         nameLabel.setText(
                 loadedName.isEmpty()
                         ? "Student"
@@ -2455,113 +1910,27 @@ public class StudentProfileFrame extends JFrame {
                         : loadedCourse + " Student"
         );
 
-        emailLabel.setText(
-                "<html>"
-                        + "<b>✉  "
-                        + safeDisplay(
-                        loadedEmail
-                )
-                        + "</b>"
-                        + "<br>"
-                        + "<font color='#718096' size='2'>"
-                        + "Email"
-                        + "</font>"
-                        + "</html>"
-        );
+        contactEmailVal.setText(safeDisplay(loadedEmail));
+        contactPhoneVal.setText(safeDisplay(loadedPhone));
+        contactJoinedVal.setText(safeDisplay(loadedCreatedAt));
 
-        phoneValue.setText(
-                "<html>"
-                        + "<b>☎  "
-                        + safeDisplay(
-                        loadedPhone
-                )
-                        + "</b>"
-                        + "<br>"
-                        + "<font color='#718096' size='2'>"
-                        + "Phone"
-                        + "</font>"
-                        + "</html>"
-        );
+        enrollmentValue.setText(safeDisplay(loadedEnrollment));
+        fullNameValue.setText(safeDisplay(loadedName));
+        courseValue.setText(safeDisplay(loadedCourse));
+        semesterValue.setText(safeDisplay(loadedSemester));
+        phoneInfoValue.setText(safeDisplay(loadedPhone));
+        emailInfoValue.setText(safeDisplay(loadedEmail));
 
-        createdAtValue.setText(
-                "<html>"
-                        + "<b>▣  "
-                        + safeDisplay(
-                        loadedCreatedAt
-                )
-                        + "</b>"
-                        + "<br>"
-                        + "<font color='#718096' size='2'>"
-                        + "Joined"
-                        + "</font>"
-                        + "</html>"
-        );
+        summarySemesterValue.setText(safeDisplay(loadedSemester));
+        summaryCourseValue.setText(safeDisplay(loadedCourse));
+        summaryEnrollmentValue.setText(safeDisplay(loadedEnrollment));
 
-        // Personal information
-        enrollmentValue.setText(
-                safeDisplay(
-                        loadedEnrollment
-                )
-        );
-
-        fullNameValue.setText(
-                safeDisplay(
-                        loadedName
-                )
-        );
-
-        courseValue.setText(
-                safeDisplay(
-                        loadedCourse
-                )
-        );
-
-        semesterValue.setText(
-                safeDisplay(
-                        loadedSemester
-                )
-        );
-
-        // Personal Information: update the actual labels directly.
-        phoneInfoValue.setText(
-                safeDisplay(
-                        loadedPhone
-                )
-        );
-
-        emailInfoValue.setText(
-                safeDisplay(
-                        loadedEmail
-                )
-        );
-
-        // Left profile summary: use the real database values.
-        summarySemesterValue.setText(
-                safeDisplay(
-                        loadedSemester
-                )
-        );
-
-        summaryCourseValue.setText(
-                safeDisplay(
-                        loadedCourse
-                )
-        );
-
-        summaryEnrollmentValue.setText(
-                safeDisplay(
-                        loadedEnrollment
-                )
-        );
-
-        // Bio
         bioArea.setText(
                 loadedBio.isEmpty()
                         ? "No bio added yet."
                         : loadedBio
         );
 
-        // Skills
         skillsValue.setText(
                 "<html>"
                         + formatSkills(
@@ -2570,59 +1939,23 @@ public class StudentProfileFrame extends JFrame {
                         + "</html>"
         );
 
-        // Links
-        if (
-                loadedGithub.isEmpty()
-        ) {
-
-            githubValue.setText(
-                    "GitHub"
-            );
-
-            githubValue.setForeground(
-                    TEXT_GRAY
-            );
-
+        if (loadedGithub.isEmpty()) {
+            githubValue.setText("GitHub");
+            githubValue.setForeground(TEXT_GRAY);
         } else {
-
-            githubValue.setText(
-                    "GitHub ↗"
-            );
-
-            githubValue.setForeground(
-                    TEAL_DARK
-            );
+            githubValue.setText("GitHub ↗");
+            githubValue.setForeground(TEAL_DARK);
         }
 
-        if (
-                loadedLinkedin.isEmpty()
-        ) {
-
-            linkedinValue.setText(
-                    "LinkedIn"
-            );
-
-            linkedinValue.setForeground(
-                    TEXT_GRAY
-            );
-
+        if (loadedLinkedin.isEmpty()) {
+            linkedinValue.setText("LinkedIn");
+            linkedinValue.setForeground(TEXT_GRAY);
         } else {
-
-            linkedinValue.setText(
-                    "LinkedIn ↗"
-            );
-
-            linkedinValue.setForeground(
-                    TEAL_DARK
-            );
+            linkedinValue.setText("LinkedIn ↗");
+            linkedinValue.setForeground(TEAL_DARK);
         }
 
-        // Profile image
-        loadProfileImage(
-                loadedPhoto,
-                loadedName
-        );
-
+        loadProfileImage(loadedPhoto, loadedName);
         repaint();
     }
 
@@ -2769,27 +2102,9 @@ public class StudentProfileFrame extends JFrame {
 
     private void showStudentNotFound() {
 
-        nameLabel.setText(
-                "Student Not Found"
-        );
-
-        courseLabel.setText(
-                "CampusConnect Student"
-        );
-
-        emailLabel.setText(
-                "<html>"
-                        + "<b>✉  "
-                        + safeDisplay(
-                        studentEmail
-                )
-                        + "</b>"
-                        + "<br>"
-                        + "<font color='#718096' size='2'>"
-                        + "Email"
-                        + "</font>"
-                        + "</html>"
-        );
+        nameLabel.setText("Student Not Found");
+        courseLabel.setText("CampusConnect Student");
+        contactEmailVal.setText(safeDisplay(studentEmail));
 
         JOptionPane.showMessageDialog(
                 this,
@@ -2862,7 +2177,6 @@ public class StudentProfileFrame extends JFrame {
             g2.setPaint(gradient);
             g2.fillRect(0, 0, w, h);
 
-            // Soft teal shapes inspired by the Login screen.
             g2.setColor(new Color(20, 166, 180, 28));
             g2.fillOval(-180, h / 2 - 220, 560, 560);
             g2.fillOval(w - 360, -170, 500, 500);
@@ -2873,7 +2187,6 @@ public class StudentProfileFrame extends JFrame {
             g2.setColor(new Color(255, 255, 255, 100));
             g2.fillOval(w / 2 - 150, -230, 500, 500);
 
-            // Decorative dots.
             g2.setColor(new Color(20, 166, 180, 45));
             for (int x = 28; x < 180; x += 22) {
                 for (int y = 150; y < 260; y += 22) {
@@ -2882,45 +2195,6 @@ public class StudentProfileFrame extends JFrame {
             }
 
             g2.dispose();
-        }
-    }
-
-    // =====================================================
-    // PROFILE HERO BACKGROUND
-    // =====================================================
-
-    private static class ProfileHeroPanel extends JPanel {
-
-        ProfileHeroPanel() {
-            setOpaque(false);
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-            );
-
-            int w = getWidth();
-            int h = getHeight();
-
-            GradientPaint gradient = new GradientPaint(
-                    0, 0, new Color(7, 83, 111),
-                    w, h, new Color(19, 166, 180)
-            );
-            g2.setPaint(gradient);
-            g2.fillRect(0, 0, w, h);
-
-            g2.setColor(new Color(255, 255, 255, 35));
-            g2.fillOval(w - 220, -150, 380, 380);
-
-            g2.setColor(new Color(255, 255, 255, 22));
-            g2.fillOval(-120, h - 130, 300, 300);
-
-            g2.dispose();
-            super.paintComponent(g);
         }
     }
 
@@ -2940,4 +2214,3 @@ public class StudentProfileFrame extends JFrame {
         );
     }
 }
-
